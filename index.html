@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cruzamento de Dados de Planilhas</title>
+    <!-- Carrega o Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Adiciona a fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Melhora a aparência do input number */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-blue-700 mb-6">
+            Ferramenta de Cruzamento de Dados
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+            Cole seus dados coluna por coluna, defina a coluna do nome, e cole a lista de nomes para buscar.
+        </p>
+
+        <!-- Painel de Input da Tabela -->
+        <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-2 text-gray-700">
+                1. Tabela (ex: GEAP)
+            </h2>
+            <p class="text-sm text-gray-500 mb-4">Cole seus dados do Excel/Planilhas, uma coluna de cada vez.</p>
+            
+            <!-- Controles da Tabela -->
+            <div class="flex flex-wrap items-center gap-4 mb-4">
+                <button
+                    id="add-column-btn"
+                    class="bg-green-600 text-white font-medium py-2 px-4 rounded-lg shadow hover:bg-green-700 transition-colors duration-200">
+                    + Adicionar Coluna
+                </button>
+                <div class="flex items-center">
+                    <label for="column-number" class="block text-base font-semibold text-gray-700 mr-3">
+                        Qual coluna tem o NOME?
+                    </label>
+                    <input 
+                        type="number" 
+                        id="column-number" 
+                        value="5" 
+                        min="1"
+                        class="w-20 p-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-center font-bold"
+                    >
+                </div>
+            </div>
+
+            <!-- Contêiner das Colunas da Tabela -->
+            <div id="geap-columns-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                <!-- Colunas iniciais (1-5) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Coluna 1</label>
+                    <textarea class="w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Coluna A..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Coluna 2</label>
+                    <textarea class="w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Coluna B..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Coluna 3</label>
+                    <textarea class="w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Coluna C..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Coluna 4</label>
+                    <textarea class="w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Coluna D..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Coluna 5</label>
+                    <textarea class="w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Coluna E (Nomes?)..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel de Lista de Nomes (PAGOS) -->
+        <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+            <label for="pagos-data" class="block text-xl font-semibold mb-2 text-gray-700">
+                2. Lista de Nomes para Buscar (ex: PAGOS)
+            </label>
+            <p class="text-sm text-gray-500 mb-3">Cole apenas a lista de nomes, um por linha.</p>
+            <textarea 
+                id="pagos-data"
+                class="w-full h-96 p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                placeholder="Cole a lista de nomes que você quer encontrar..."></textarea>
+        </div>
+
+
+        <!-- Botão de Ação -->
+        <div class="text-center my-8">
+            <button
+                id="process-btn"
+                class="bg-blue-600 text-white font-bold text-lg py-3 px-10 rounded-lg shadow-lg hover:bg-blue-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Processar e Cruzar Dados
+            </button>
+        </div>
+
+        <!-- Painel de Resultados -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
+            <!-- Filtro 1: Linhas Encontradas -->
+            <div id="results-panel-found" class="bg-white p-4 md:p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-green-700 mb-4">
+                    Linhas Encontradas na Tabela
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Mostrando as linhas inteiras da "Tabela" que correspondem a um nome da "Lista".
+                </p>
+                <div id="results-list-container-found" class="overflow-auto border border-gray-200 rounded-lg p-4 min-h-[200px] bg-gray-50 font-mono text-sm">
+                    <p class="text-center text-gray-500 font-sans">Os resultados da sua busca aparecerão aqui.</p>
+                </div>
+                <p id="results-count-found" class="mt-4 text-lg font-semibold text-green-700"></p>
+            </div>
+
+            <!-- Filtro 2: Nomes NÃO Encontrados -->
+            <div id="results-panel-not-found" class="bg-white p-4 md:p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-red-700 mb-4">
+                    Nomes da Lista NÃO Encontrados na Tabela
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Mostrando nomes da "Lista" que não foram encontrados na "Tabela".
+                </p>
+                <div id="results-list-container-not-found" class="overflow-auto border border-gray-200 rounded-lg p-4 min-h-[200px] bg-gray-50">
+                    <p class="text-center text-gray-500">Os resultados da sua busca aparecerão aqui.</p>
+                </div>
+                <p id="results-count-not-found" class="mt-4 text-lg font-semibold text-red-700"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- FUNÇÕES DE AJUDA ---
+
+        /**
+         * Normaliza uma string: remove acentos, converte para minúsculas e remove espaços extras.
+         * @param {string} str - A string para normalizar.
+         * @returns {string} - A string normalizada.
+         */
+        function normalizeString(str) {
+            if (!str) return "";
+            return str.toString()
+                .toLowerCase()
+                .normalize("NFD") // Decompõe acentos (ex: 'á' vira 'a' + '´')
+                .replace(/[\u0300-\u036f]/g, "") // Remove os acentos
+                .replace(/"/g, '') // Remove aspas
+                .trim(); // Remove espaços no início e fim
+        }
+
+        /**
+         * Adiciona uma nova coluna de textarea
+         */
+        function addNewColumn() {
+            const container = document.getElementById('geap-columns-container');
+            const newColNum = container.children.length + 1;
+
+            const colWrapper = document.createElement('div');
+            
+            const label = document.createElement('label');
+            label.className = 'block text-sm font-medium text-gray-600 mb-1';
+            label.textContent = `Coluna ${newColNum}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.className = 'w-full h-80 p-2 border border-gray-300 rounded-md shadow-sm';
+            textarea.placeholder = `Coluna ${String.fromCharCode(64 + newColNum)}...`; // A, B, C...
+
+            colWrapper.appendChild(label);
+            colWrapper.appendChild(textarea);
+            container.appendChild(colWrapper);
+        }
+
+        // --- FUNÇÃO PRINCIPAL ---
+
+        /**
+         * Processa os dados dos textareas e exibe os resultados.
+         */
+        function processData() {
+            console.log("Iniciando processamento...");
+
+            // 1. Obter os dados dos inputs
+            const pagosText = document.getElementById('pagos-data').value;
+            const colNumber = document.getElementById('column-number').value;
+            
+            // 2. Obter elementos da tabela de resultados
+            const resultsContainerFound = document.getElementById('results-list-container-found');
+            const countElFound = document.getElementById('results-count-found');
+            const resultsContainerNotFound = document.getElementById('results-list-container-not-found');
+            const countElNotFound = document.getElementById('results-count-not-found');
+
+            // 3. Limpar resultados anteriores
+            resultsContainerFound.innerHTML = '<p class="text-center text-gray-500 font-sans">Processando...</p>';
+            countElFound.textContent = '';
+            resultsContainerNotFound.innerHTML = '<p class="text-center text-gray-500 font-sans">Processando...</p>';
+            countElNotFound.textContent = '';
+
+            // 4. Validar os inputs
+            const colIndex = parseInt(colNumber, 10) - 1; // Converte para base 0 (ex: Coluna 1 é índice 0)
+
+            if (!pagosText) {
+                const errorMsg = '<p class="p-4 text-center text-red-600 font-sans">Por favor, cole a Lista de Nomes para Buscar.</p>';
+                resultsContainerFound.innerHTML = errorMsg;
+                resultsContainerNotFound.innerHTML = errorMsg;
+                return;
+            }
+            if (isNaN(colIndex) || colIndex < 0) {
+                const errorMsg = '<p class="p-4 text-center text-red-600 font-sans">Por favor, insira um número de coluna válido (1 ou mais).</p>';
+                resultsContainerFound.innerHTML = errorMsg;
+                resultsContainerNotFound.innerHTML = errorMsg;
+                return;
+            }
+
+            // 5. Obter todas as colunas da Tabela
+            const columnTextareas = document.querySelectorAll('#geap-columns-container textarea');
+            if (columnTextareas.length === 0) {
+                 const errorMsg = '<p class="p-4 text-center text-red-600 font-sans">Nenhuma coluna encontrada na Tabela.</p>';
+                resultsContainerFound.innerHTML = errorMsg;
+                resultsContainerNotFound.innerHTML = errorMsg;
+                return;
+            }
+            if (colIndex >= columnTextareas.length) {
+                 const errorMsg = `<p class="p-4 text-center text-red-600 font-sans">Coluna de nome inválida. Você digitou ${colNumber}, mas só existem ${columnTextareas.length} colunas.</p>`;
+                resultsContainerFound.innerHTML = errorMsg;
+                resultsContainerNotFound.innerHTML = errorMsg;
+                return;
+            }
+            
+            // 6. Processar a Lista 2 (PAGOS)
+            const pagosMap = new Map(); 
+            const pagosLines = pagosText.split('\n');
+            
+            pagosLines.forEach(line => {
+                const name = line.trim();
+                if (name) {
+                    const normalizedName = normalizeString(name);
+                    if (!pagosMap.has(normalizedName)) {
+                        pagosMap.set(normalizedName, name);
+                    }
+                }
+            });
+            console.log(`[Lista 2] Processados ${pagosMap.size} nomes únicos para buscar.`);
+            
+            // 7. Processar Tabela 1 (GEAP) e encontrar correspondências
+            
+            // "Cache" das linhas de todas as colunas
+            const allColumnsData = [];
+            let maxRows = 0;
+            columnTextareas.forEach(textarea => {
+                const lines = textarea.value.split('\n');
+                allColumnsData.push(lines);
+                if (lines.length > maxRows) {
+                    maxRows = lines.length;
+                }
+            });
+
+            // Pega a coluna específica que tem os nomes
+            const nameColumnLines = allColumnsData[colIndex];
+            
+            const foundLines = []; // Para guardar as linhas inteiras (em formato CSV)
+            const foundNamesSet = new Set(); // Para guardar os nomes normalizados que encontramos
+
+            // Itera pelas LINHAS
+            for (let i = 0; i < maxRows; i++) {
+                const nameInGeap = nameColumnLines[i]; // Pega o nome da linha 'i'
+                if (!nameInGeap) continue; // Pula se a célula do nome estiver vazia
+
+                const normalizedNameGeap = normalizeString(nameInGeap);
+
+                // A MÁGICA: Verifica se o nome da Tabela existe no Map da Lista 2
+                if (normalizedNameGeap && pagosMap.has(normalizedNameGeap)) {
+                    
+                    // Encontrou! Agora remonta a linha inteira
+                    let fullLine = [];
+                    allColumnsData.forEach(column => {
+                        // Pega o dado da linha 'i' de cada coluna
+                        // Usa (column[i] || '') para caso uma coluna seja mais curta que a outra
+                        fullLine.push(column[i] || ''); 
+                    });
+                    
+                    foundLines.push(fullLine.join(',')); // Junta com vírgula para recriar a linha CSV
+                    foundNamesSet.add(normalizedNameGeap); // Marca o nome como encontrado
+                }
+            }
+            console.log(`[Tabela 1] Verificação concluída. ${foundLines.length} linhas correspondentes encontradas.`);
+
+
+            // 8. Exibir Resultados Encontrados (Filtro 1)
+            if (foundLines.length === 0) {
+                resultsContainerFound.innerHTML = '<p class="p-4 text-center text-gray-600 font-sans">Nenhuma linha correspondente encontrada na Tabela.</p>';
+            } else {
+                // Usamos <pre> para manter a formatação de texto puro
+                const pre = document.createElement('pre');
+                pre.textContent = foundLines.join('\n'); // Junta todas as linhas encontradas
+                resultsContainerFound.innerHTML = '';
+                resultsContainerFound.appendChild(pre);
+            }
+            countElFound.textContent = `${foundLines.length} linha(s) encontrada(s).`;
+
+            // 9. Calcular e Exibir Nomes NÃO Encontrados (Filtro 2)
+            const notFoundNames = [];
+            
+            // Compara o Map original de 'PAGOS' com os nomes que encontramos
+            for (const [normalizedName, originalName] of pagosMap.entries()) {
+                if (!foundNamesSet.has(normalizedName)) {
+                    notFoundNames.push(originalName);
+                }
+            }
+            console.log(`${notFoundNames.length} nomes da Lista 2 não foram encontrados na Tabela 1.`);
+
+            if (notFoundNames.length === 0) {
+                resultsContainerNotFound.innerHTML = '<p class="p-4 text-center text-gray-600 font-sans">Todos os nomes da "Lista" foram encontrados na "Tabela".</p>';
+            } else {
+                const ul = document.createElement('ul');
+                ul.className = 'list-disc list-inside space-y-1 text-gray-800';
+                notFoundNames.forEach(name => {
+                    const li = document.createElement('li');
+                    li.textContent = name;
+                    ul.appendChild(li);
+                });
+                resultsContainerNotFound.innerHTML = '';
+                resultsContainerNotFound.appendChild(ul);
+            }
+            countElNotFound.textContent = `${notFoundNames.length} nome(s) não encontrado(s).`;
+        }
+
+        // --- Adiciona os Eventos ---
+        document.getElementById('process-btn').addEventListener('click', processData);
+        document.getElementById('add-column-btn').addEventListener('click', addNewColumn);
+
+    </script>
+
+</body>
+</html>
